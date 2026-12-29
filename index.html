@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Smart Calendar</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Family Board</h1>
+    <button id="parentModeBtn">Parent Mode</button>
+  </header>
+
+  <main>
+    <section>
+      <h2>Star Balances</h2>
+      <div id="balances"></div>
+    </section>
+
+    <section>
+      <h2>Today's Chores</h2>
+      <div id="chores"></div>
+    </section>
+
+    <section id="approvalSection" hidden>
+      <h2>Pending Approvals</h2>
+      <div id="approvals"></div>
+    </section>
+
+    <section>
+      <h2>Prize Store</h2>
+      <div id="rewards"></div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
