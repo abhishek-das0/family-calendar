@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Family Smart Calendar</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="shell">
@@ -26,7 +26,7 @@
         </div>
         <div class="header-actions">
           <button id="prevPeriodBtn" type="button">‹</button>
-          <button id="todayBtn" type="button">Today</button>
+          <button id="todayBtn" type="button">Dec 29</button>
           <button id="nextPeriodBtn" type="button">›</button>
           <button id="viewToggleBtn" type="button" hidden>Month View</button>
         </div>
@@ -72,13 +72,16 @@
         </section>
 
         <section id="tab-rewards" class="tab-panel" hidden>
-          <h2>Prize Store</h2>
+          <div class="section-head">
+            <h2>Prize Store</h2>
+            <span id="rewardLockHint" class="muted">Unlock Parent Mode to claim prizes</span>
+          </div>
           <div id="rewards"></div>
         </section>
       </main>
     </div>
   </div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
