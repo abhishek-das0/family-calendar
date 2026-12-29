@@ -26,6 +26,8 @@ let cachedMembers = [];
 let cachedBalances = [];
 let cachedChores = [];
 let cachedRewards = [];
+let allCompletions = [];
+let allAdjustments = [];
 let allPendingCompletions = [];
 
 function toLocalDateStr(d) {
@@ -44,7 +46,9 @@ function startOfWeek(d) {
 
 function updateClock() {
   const now = new Date();
-  document.getElementById("liveDate").textContent = now.toLocaleDateString("en-US", {
+  const activeDateStr = toLocalDateStr(anchorDate);
+  const labelDate = activeDateStr === todayStr ? now : anchorDate;
+  document.getElementById("liveDate").textContent = labelDate.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric"
@@ -79,9 +83,10 @@ function switchTab(tab) {
   document.getElementById("viewToggleBtn").hidden = tab !== "calendar";
 }
 
-function renderKidColumns(todayCompletions) {
+function renderKidColumns(selectedDateStr) {
   const kids = cachedMembers.filter((m) => m.role === "kid");
   const balanceById = Object.fromEntries(cachedBalances.map((b) => [b.member_id, b.balance]));
+  const dayCompletions = allCompletions.filter((c) => c.completed_on === selectedDateStr);
   const pendingCountByKid = {};
   for (const p of allPendingCompletions) {
     pendingCountByKid[p.member_id] = (pendingCountByKid[p.member_id] || 0) + 1;
@@ -91,18 +96,17 @@ function renderKidColumns(todayCompletions) {
     .map((kid, idx) => {
       const theme = KID_THEMES[idx % KID_THEMES.length];
       const bal = balanceById[kid.id] ?? 0;
-      const doneToday = todayCompletions.filter((c) => c.member_id === kid.id && c.status === "approved").length;
+      const doneOnDay = dayCompletions.filter((c) => c.member_id === kid.id && c.status === "approved").length;
       const pendingBadge = pendingCountByKid[kid.id]
         ? `<span class="pending-chip">${pendingCountByKid[kid.id]} pending</span>`
         : "";
 
       const tiles = cachedChores
         .map((chore) => {
-          const entry = todayCompletions.find((c) => c.chore_id === chore.id && c.member_id === kid.id);
+          const entry = dayCompletions.find((c) => c.chore_id === chore.id && c.member_id === kid.id);
           const status = entry ? entry.status : null;
           const stateClass = status ? ` is-${status}` : "";
-          const actionLabel =
-            status === "approved" ? "✓" : status === "pending" ? "⏳" : "○";
+          const actionLabel = status === "approved" ? "✓" : status === "pending" ? "⏳" : "○";
           const disabled = status ? "disabled" : "";
 
           return `
@@ -132,7 +136,7 @@ function renderKidColumns(todayCompletions) {
             <div>
               <h3>${kid.name}</h3>
               <div class="kid-stats">
-                <span class="stat-pill">✓ ${doneToday}/${cachedChores.length}</span>
+                <span class="stat-pill">✓ ${doneOnDay}/${cachedChores.length}</span>
                 <span class="stat-pill">⭐ ${bal}</span>
                 ${pendingBadge}
               </div>
@@ -149,7 +153,7 @@ function renderKidColumns(todayCompletions) {
       const { error } = await db.from("chore_completions").insert({
         chore_id: btn.dataset.chore,
         member_id: btn.dataset.kid,
-        completed_on: todayStr,
+        completed_on: selectedDateStr,
         status: "pending",
         stars_awarded: 0
       });
@@ -196,11 +200,34 @@ function renderApprovals() {
   });
 }
 
+function buildStarsByDay() {
+  const kidsById = Object.fromEntries(
+    cachedMembers.filter((m) => m.role === "kid").map((m) => [m.id, m.name])
+  );
+  const map = {};
+
+  const add = (day, kidId, delta) => {
+    if (!day || !kidsById[kidId] || !delta) return;
+    (map[day] ||= {});
+    map[day][kidId] = (map[day][kidId] || 0) + delta;
+  };
+
+  for (const c of allCompletions) {
+    if (c.status === "approved") add(c.completed_on, c.member_id, c.stars_awarded || 0);
+  }
+  for (const a of allAdjustments) {
+    add(toLocalDateStr(new Date(a.created_at)), a.member_id, a.delta || 0);
+  }
+
+  return { map, kidsById };
+}
+
 function renderCalendar(events) {
   const grid = document.getElementById("calendarGrid");
   const titleEl = document.getElementById("calendarTitle");
   const toggleBtn = document.getElementById("viewToggleBtn");
   const byMember = Object.fromEntries(cachedMembers.map((m) => [m.id, m.name]));
+  const { map: starsByDay, kidsById } = buildStarsByDay();
   const eventsByDay = {};
 
   for (const ev of events || []) {
@@ -237,6 +264,16 @@ function renderCalendar(events) {
       const key = toLocalDateStr(d);
       const isToday = key === todayStr ? " today" : "";
       const label = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+      const dayStars = starsByDay[key] || {};
+      const starSummary = Object.entries(dayStars)
+        .filter(([, pts]) => pts !== 0)
+        .map(([kidId, pts]) => {
+          const sign = pts > 0 ? `+${pts}` : `${pts}`;
+          return `<div class="star-pill">${kidsById[kidId]}: ${sign} ⭐</div>`;
+        })
+        .join("");
+
       const items = (eventsByDay[key] || [])
         .map((ev) => {
           const time = new Date(ev.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -244,7 +281,8 @@ function renderCalendar(events) {
           return `<div class="event-pill">${time} ${ev.title}${who}</div>`;
         })
         .join("");
-      return `<div class="day-cell${isToday}"><div class="day-label">${label}</div>${items}</div>`;
+
+      return `<div class="day-cell${isToday}"><div class="day-label">${label}</div>${starSummary}${items}</div>`;
     })
     .join("");
 }
@@ -283,19 +321,21 @@ async function loadAll() {
     { data: members, error: e1 },
     { data: balances, error: e2 },
     { data: chores, error: e3 },
-    { data: allCompletions, error: e4 },
+    { data: completions, error: e4 },
     { data: rewards, error: e5 },
-    { data: events, error: e6 }
+    { data: events, error: e6 },
+    { data: adjustments, error: e7 }
   ] = await Promise.all([
     db.from("public_members").select("*"),
     db.from("member_star_balances").select("*"),
     db.from("chores").select("*").eq("active", true),
     db.from("chore_completions").select("*").order("completed_on", { ascending: true }),
     db.from("rewards").select("*").eq("active", true),
-    db.from("calendar_events").select("*").order("starts_at", { ascending: true })
+    db.from("calendar_events").select("*").order("starts_at", { ascending: true }),
+    db.from("star_adjustments").select("*").order("created_at", { ascending: true })
   ]);
 
-  const err = e1 || e2 || e3 || e4 || e5 || e6;
+  const err = e1 || e2 || e3 || e4 || e5 || e6 || e7;
   if (err) {
     document.getElementById("kidColumns").innerHTML = `<div class="card error"><strong>Error:</strong> ${err.message}</div>`;
     return;
@@ -305,7 +345,9 @@ async function loadAll() {
   cachedBalances = balances || [];
   cachedChores = chores || [];
   cachedRewards = rewards || [];
-  allPendingCompletions = (allCompletions || []).filter((c) => c.status === "pending");
+  allCompletions = completions || [];
+  allAdjustments = adjustments || [];
+  allPendingCompletions = allCompletions.filter((c) => c.status === "pending");
 
   const kids = cachedMembers.filter((m) => m.role === "kid");
 
@@ -323,11 +365,17 @@ async function loadAll() {
     adjustMemberSelect.value = prevAdjustMember;
   }
 
-  const todayCompletions = (allCompletions || []).filter((c) => c.completed_on === todayStr);
-  renderKidColumns(todayCompletions);
+  const selectedDateStr = toLocalDateStr(anchorDate);
+  updateClock();
+  renderKidColumns(selectedDateStr);
   renderApprovals();
   renderCalendar(events);
   renderRewards();
+}
+
+function stepDate(deltaDays) {
+  anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + deltaDays);
+  loadAll();
 }
 
 document.getElementById("approveAllBtn").onclick = async () => {
@@ -350,15 +398,21 @@ document.getElementById("viewToggleBtn").onclick = () => {
 };
 
 document.getElementById("prevPeriodBtn").onclick = () => {
-  if (viewMode === "week") anchorDate.setDate(anchorDate.getDate() - 7);
-  else anchorDate.setMonth(anchorDate.getMonth() - 1);
-  loadAll();
+  if (activeTab === "calendar" && viewMode === "month") {
+    anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth() - 1, 1);
+    loadAll();
+  } else {
+    stepDate(activeTab === "calendar" ? -7 : -1);
+  }
 };
 
 document.getElementById("nextPeriodBtn").onclick = () => {
-  if (viewMode === "week") anchorDate.setDate(anchorDate.getDate() + 7);
-  else anchorDate.setMonth(anchorDate.getMonth() + 1);
-  loadAll();
+  if (activeTab === "calendar" && viewMode === "month") {
+    anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 1);
+    loadAll();
+  } else {
+    stepDate(activeTab === "calendar" ? 7 : 1);
+  }
 };
 
 document.getElementById("todayBtn").onclick = () => {
