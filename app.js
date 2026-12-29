@@ -4,9 +4,9 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const todayStr = toLocalDateStr(new Date());
 
 const KID_THEMES = [
-  { bg: "#fdf3e7", tile: "#f7e4cd", badge: "#d9822b" },
-  { bg: "#eef7f6", tile: "#d8ecea", badge: "#3b8ea5" },
-  { bg: "#fdf0ef", tile: "#f9dcd9", badge: "#e06d53" }
+  { bg: "#fdf3e7", tile: "#f7e4cd", badge: "#d9822b", pillBg: "#fde68a", pillText: "#92400e" },
+  { bg: "#eef7f6", tile: "#d8ecea", badge: "#3b8ea5", pillBg: "#ccfbf1", pillText: "#115e59" },
+  { bg: "#fdf0ef", tile: "#f9dcd9", badge: "#e06d53", pillBg: "#ffe4e6", pillText: "#9f1239" }
 ];
 
 const CHORE_ICONS = [
@@ -48,6 +48,7 @@ function updateClock() {
   const now = new Date();
   const activeDateStr = toLocalDateStr(anchorDate);
   const labelDate = activeDateStr === todayStr ? now : anchorDate;
+
   document.getElementById("liveDate").textContent = labelDate.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
@@ -57,6 +58,10 @@ function updateClock() {
     hour: "numeric",
     minute: "2-digit"
   });
+
+  const dateBtn = document.getElementById("todayBtn");
+  dateBtn.textContent = anchorDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  dateBtn.title = activeDateStr === todayStr ? "Today" : "Jump back to Today";
 }
 
 async function loadWeather() {
@@ -201,9 +206,9 @@ function renderApprovals() {
 }
 
 function buildStarsByDay() {
-  const kidsById = Object.fromEntries(
-    cachedMembers.filter((m) => m.role === "kid").map((m) => [m.id, m.name])
-  );
+  const kids = cachedMembers.filter((m) => m.role === "kid");
+  const kidsById = Object.fromEntries(kids.map((m) => [m.id, m.name]));
+  const themeById = Object.fromEntries(kids.map((m, i) => [m.id, KID_THEMES[i % KID_THEMES.length]]));
   const map = {};
 
   const add = (day, kidId, delta) => {
@@ -219,7 +224,7 @@ function buildStarsByDay() {
     add(toLocalDateStr(new Date(a.created_at)), a.member_id, a.delta || 0);
   }
 
-  return { map, kidsById };
+  return { map, kidsById, themeById };
 }
 
 function renderCalendar(events) {
@@ -227,7 +232,7 @@ function renderCalendar(events) {
   const titleEl = document.getElementById("calendarTitle");
   const toggleBtn = document.getElementById("viewToggleBtn");
   const byMember = Object.fromEntries(cachedMembers.map((m) => [m.id, m.name]));
-  const { map: starsByDay, kidsById } = buildStarsByDay();
+  const { map: starsByDay, kidsById, themeById } = buildStarsByDay();
   const eventsByDay = {};
 
   for (const ev of events || []) {
@@ -259,10 +264,12 @@ function renderCalendar(events) {
   }
 
   grid.innerHTML = days
-    .map((d) => {
+    .map((d, idx) => {
       if (!d) return `<div class="day-cell empty"></div>`;
       const key = toLocalDateStr(d);
       const isToday = key === todayStr ? " today" : "";
+      const dow = d.getDay();
+      const isWeekend = dow === 0 || dow === 6 ? " weekend" : "";
       const label = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
       const dayStars = starsByDay[key] || {};
@@ -270,7 +277,8 @@ function renderCalendar(events) {
         .filter(([, pts]) => pts !== 0)
         .map(([kidId, pts]) => {
           const sign = pts > 0 ? `+${pts}` : `${pts}`;
-          return `<div class="star-pill">${kidsById[kidId]}: ${sign} ⭐</div>`;
+          const t = themeById[kidId] || { pillBg: "#fef9c3", pillText: "#854d0e" };
+          return `<div class="star-pill" style="background:${t.pillBg};color:${t.pillText}">${kidsById[kidId]}: ${sign} ⭐</div>`;
         })
         .join("");
 
@@ -282,27 +290,40 @@ function renderCalendar(events) {
         })
         .join("");
 
-      return `<div class="day-cell${isToday}"><div class="day-label">${label}</div>${starSummary}${items}</div>`;
+      return `<div class="day-cell${isToday}${isWeekend}" data-col="${idx % 7}"><div class="day-label">${label}</div>${starSummary}${items}</div>`;
     })
     .join("");
 }
 
 function renderRewards() {
   const kids = cachedMembers.filter((m) => m.role === "kid");
-  const kidOptions = kids.map((k) => `<option value="${k.id}">${k.name}</option>`).join("");
+  const balanceById = Object.fromEntries(cachedBalances.map((b) => [b.member_id, b.balance]));
+  const kidOptions = kids
+    .map((k) => `<option value="${k.id}">${k.name} (${balanceById[k.id] ?? 0} ⭐)</option>`)
+    .join("");
+
+  document.getElementById("rewardLockHint").textContent = parentPin
+    ? "Parent Mode active — select kid and claim"
+    : "Unlock Parent Mode to claim prizes";
 
   document.getElementById("rewards").innerHTML = cachedRewards
-    .map((r) => {
-      const claimUi =
-        parentPin && kids.length
-          ? `<select id="claimKid-${r.id}">${kidOptions}</select><button data-redeem="${r.id}" class="btn-primary">Claim</button>`
-          : "";
-      return `<div class="card"><div><strong>${r.title}</strong> — ${r.cost_stars} ⭐</div><div class="actions">${claimUi}</div></div>`;
+    .map((r, i) => {
+      const theme = KID_THEMES[i % KID_THEMES.length];
+      const claimUi = kids.length
+        ? `<select id="claimKid-${r.id}">${kidOptions}</select><button data-redeem="${r.id}" class="btn-primary" ${parentPin ? "" : "disabled"}>Claim</button>`
+        : "";
+      return `
+        <div class="card reward-card" style="background:${theme.bg};border-color:${theme.tile}">
+          <div><strong>${r.title}</strong> — <span class="star-chip">${r.cost_stars} ⭐</span></div>
+          <div class="actions">${claimUi}</div>
+        </div>
+      `;
     })
     .join("");
 
   document.querySelectorAll("[data-redeem]").forEach((btn) => {
     btn.onclick = async () => {
+      if (!parentPin) return alert("Unlock Parent Mode first.");
       const rewardId = btn.dataset.redeem;
       const memberId = document.getElementById(`claimKid-${rewardId}`).value;
       const { error } = await db.rpc("redeem_reward", {
@@ -458,6 +479,7 @@ document.getElementById("parentModeBtn").onclick = () => {
   const pin = prompt("Enter Parent PIN:");
   if (!pin) return;
   parentPin = pin;
+  document.getElementById("parentModeBtn").classList.add("active");
   document.getElementById("adjustSection").hidden = false;
   document.getElementById("approvalSection").hidden = false;
   document.getElementById("eventForm").hidden = false;
