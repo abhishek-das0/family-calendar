@@ -3,6 +3,16 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const todayStr = toLocalDateStr(new Date());
 
+const DAY_THEMES = [
+  { name: "sun", emoji: "☀️", headerBg: "#f97316", cellBg: "#fff7ed", border: "#fdba74" },
+  { name: "mon", emoji: "🚀", headerBg: "#2563eb", cellBg: "#eff6ff", border: "#93c5fd" },
+  { name: "tue", emoji: "🌈", headerBg: "#7c3aed", cellBg: "#f5f3ff", border: "#c4b5fd" },
+  { name: "wed", emoji: "🦖", headerBg: "#059669", cellBg: "#ecfdf5", border: "#6ee7b7" },
+  { name: "thu", emoji: "⚡", headerBg: "#d97706", cellBg: "#fffbeb", border: "#fcd34d" },
+  { name: "fri", emoji: "🎉", headerBg: "#db2777", cellBg: "#fdf2f8", border: "#f9a8d4" },
+  { name: "sat", emoji: "🧸", headerBg: "#0891b2", cellBg: "#ecfeff", border: "#67e8f9" }
+];
+
 const KID_THEMES = [
   { bg: "#fdf3e7", tile: "#f7e4cd", badge: "#d9822b", pillBg: "#fde68a", pillText: "#92400e" },
   { bg: "#eef7f6", tile: "#d8ecea", badge: "#3b8ea5", pillBg: "#ccfbf1", pillText: "#115e59" },
@@ -264,13 +274,14 @@ function renderCalendar(events) {
   }
 
   grid.innerHTML = days
-    .map((d, idx) => {
+    .map((d) => {
       if (!d) return `<div class="day-cell empty"></div>`;
       const key = toLocalDateStr(d);
       const isToday = key === todayStr ? " today" : "";
       const dow = d.getDay();
-      const isWeekend = dow === 0 || dow === 6 ? " weekend" : "";
-      const label = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+      const dt = DAY_THEMES[dow];
+      const weekdayShort = d.toLocaleDateString("en-US", { weekday: "short" });
+      const dayNum = d.getDate();
 
       const dayStars = starsByDay[key] || {};
       const starSummary = Object.entries(dayStars)
@@ -290,7 +301,27 @@ function renderCalendar(events) {
         })
         .join("");
 
-      return `<div class="day-cell${isToday}${isWeekend}" data-col="${idx % 7}"><div class="day-label">${label}</div>${starSummary}${items}</div>`;
+      const dots = Object.entries(dayStars)
+        .filter(([, pts]) => pts !== 0)
+        .map(([kidId]) => {
+          const t = themeById[kidId] || { badge: "#f59e0b" };
+          return `<span class="kid-dot" style="background:${t.badge}" title="${kidsById[kidId]}"></span>`;
+        })
+        .join("");
+
+      return `
+        <div class="day-cell${isToday}" style="background:${dt.cellBg};border-color:${dt.border}">
+          <div class="day-ribbon" style="background:${dt.headerBg}">
+            <span>${dt.emoji} ${weekdayShort}</span>
+            <span class="day-num">${dayNum}</span>
+          </div>
+          <div class="day-body">
+            ${starSummary}
+            ${items}
+          </div>
+          ${dots ? `<div class="day-dots">${dots}</div>` : ""}
+        </div>
+      `;
     })
     .join("");
 }
