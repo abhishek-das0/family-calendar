@@ -135,16 +135,24 @@ async function loadAll() {
   cachedBalances = balances || [];
   cachedRewards = rewards || [];
 
-  const select = document.getElementById("eventMember");
-  const currentVal = select.value;
-  select.innerHTML =
+  const eventMemberSelect = document.getElementById("eventMember");
+  const prevEventMember = eventMemberSelect.value;
+  eventMemberSelect.innerHTML =
     `<option value="">Whole family</option>` +
     cachedMembers.map((m) => `<option value="${m.id}">${m.name}</option>`).join("");
-  select.value = currentVal;
+  eventMemberSelect.value = prevEventMember;
+
+  const kids = cachedMembers.filter((m) => m.role === "kid");
+
+  const adjustMemberSelect = document.getElementById("adjustMember");
+  const prevAdjustMember = adjustMemberSelect.value;
+  adjustMemberSelect.innerHTML = kids.map((k) => `<option value="${k.id}">${k.name}</option>`).join("");
+  if (prevAdjustMember && kids.some((k) => k.id === prevAdjustMember)) {
+    adjustMemberSelect.value = prevAdjustMember;
+  }
 
   renderCalendar(events);
 
-  const kids = cachedMembers.filter((m) => m.role === "kid");
   document.getElementById("balances").innerHTML = cachedBalances
     .filter((b) => kids.some((k) => k.id === b.member_id))
     .map((b) => `<div class="card"><strong>${b.name}</strong>: ${b.balance} ⭐</div>`)
@@ -245,10 +253,30 @@ document.getElementById("eventForm").onsubmit = async (e) => {
   }
 };
 
+document.getElementById("adjustForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const memberId = document.getElementById("adjustMember").value;
+  const delta = parseInt(document.getElementById("adjustDelta").value, 10);
+  const reason = document.getElementById("adjustReason").value.trim();
+
+  const { error } = await db.rpc("adjust_stars", {
+    p_member_id: memberId,
+    p_delta: delta,
+    p_reason: reason,
+    p_pin: parentPin
+  });
+  if (error) alert(error.message);
+  else {
+    document.getElementById("adjustReason").value = "";
+    loadAll();
+  }
+};
+
 document.getElementById("parentModeBtn").onclick = () => {
   const pin = prompt("Enter Parent PIN:");
   if (!pin) return;
   parentPin = pin;
+  document.getElementById("adjustSection").hidden = false;
   document.getElementById("approvalSection").hidden = false;
   document.getElementById("eventForm").hidden = false;
   document.getElementById("eventDate").value = todayStr;
