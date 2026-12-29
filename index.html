@@ -8,68 +8,76 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header>
-    <h1>Family Calendar</h1>
-    <div class="header-actions">
-      <button id="viewToggleBtn" type="button">Month View</button>
-      <button id="parentModeBtn" type="button">Parent Mode</button>
-    </div>
-  </header>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">F</div>
+      <button class="nav-item active" data-tab="tasks" type="button"><span>✓</span>Tasks</button>
+      <button class="nav-item" data-tab="calendar" type="button"><span>📅</span>Calendar</button>
+      <button class="nav-item" data-tab="rewards" type="button"><span>⭐</span>Rewards</button>
+      <button class="nav-item rail-bottom" id="parentModeBtn" type="button"><span>🔒</span>Parent</button>
+    </aside>
 
-  <main>
-    <section>
-      <div class="section-head">
-        <h2 id="calendarTitle">This Week</h2>
-        <div class="nav-actions">
-          <button id="prevPeriodBtn" type="button">Prev</button>
-          <button id="todayBtn" type="button">Today</button>
-          <button id="nextPeriodBtn" type="button">Next</button>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="clock-group">
+          <h1 id="liveDate">Loading...</h1>
+          <span id="liveTime" class="muted"></span>
+          <span id="weatherBadge" class="weather-pill">⛅ --°</span>
         </div>
-      </div>
+        <div class="header-actions">
+          <button id="prevPeriodBtn" type="button">‹</button>
+          <button id="todayBtn" type="button">Today</button>
+          <button id="nextPeriodBtn" type="button">›</button>
+          <button id="viewToggleBtn" type="button" hidden>Month View</button>
+        </div>
+      </header>
 
-      <form id="eventForm" class="event-form" hidden>
-        <input id="eventTitle" type="text" placeholder="Event title (e.g., Soccer practice)" required />
-        <input id="eventDate" type="date" required />
-        <input id="eventTime" type="time" value="17:00" />
-        <select id="eventMember">
-          <option value="">Whole family</option>
-        </select>
-        <button type="submit">+ Event</button>
-      </form>
+      <main>
+        <section id="tab-tasks" class="tab-panel">
+          <div id="kidColumns" class="kid-columns"></div>
 
-      <div id="calendarGrid" class="calendar-grid"></div>
-    </section>
+          <section id="adjustSection" class="panel-card" hidden>
+            <h2>Adjust Stars (Parent)</h2>
+            <form id="adjustForm" class="event-form">
+              <select id="adjustMember"></select>
+              <input id="adjustDelta" type="number" value="5" required />
+              <input id="adjustReason" type="text" placeholder="Reason (bonus or penalty)" />
+              <button type="submit" class="btn-primary">Apply Stars</button>
+            </form>
+          </section>
 
-    <section>
-      <h2>Star Balances</h2>
-      <div id="balances"></div>
-    </section>
+          <section id="approvalSection" class="panel-card" hidden>
+            <div class="section-head">
+              <h2>Pending Approvals (All Dates)</h2>
+              <button id="approveAllBtn" type="button" class="btn-primary">Approve All</button>
+            </div>
+            <div id="approvals"></div>
+          </section>
+        </section>
 
-    <section>
-      <h2>Today's Chores</h2>
-      <div id="chores"></div>
-    </section>
+        <section id="tab-calendar" class="tab-panel" hidden>
+          <div class="section-head">
+            <h2 id="calendarTitle">This Week</h2>
+          </div>
+          <form id="eventForm" class="event-form" hidden>
+            <input id="eventTitle" type="text" placeholder="Event title (e.g., Soccer practice)" required />
+            <input id="eventDate" type="date" required />
+            <input id="eventTime" type="time" value="17:00" />
+            <select id="eventMember">
+              <option value="">Whole family</option>
+            </select>
+            <button type="submit" class="btn-primary">+ Event</button>
+          </form>
+          <div id="calendarGrid" class="calendar-grid week"></div>
+        </section>
 
-    <section id="adjustSection" hidden>
-      <h2>Adjust Stars (Parent)</h2>
-      <form id="adjustForm" class="event-form">
-        <select id="adjustMember"></select>
-        <input id="adjustDelta" type="number" value="5" required />
-        <input id="adjustReason" type="text" placeholder="Reason (e.g., bonus or penalty)" />
-        <button type="submit">Apply Stars</button>
-      </form>
-    </section>
-
-    <section id="approvalSection" hidden>
-      <h2>Pending Approvals</h2>
-      <div id="approvals"></div>
-    </section>
-
-    <section>
-      <h2>Prize Store</h2>
-      <div id="rewards"></div>
-    </section>
-  </main>
+        <section id="tab-rewards" class="tab-panel" hidden>
+          <h2>Prize Store</h2>
+          <div id="rewards"></div>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>
