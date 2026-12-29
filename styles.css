@@ -8,6 +8,10 @@
   --accent-soft: #eef2ff;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -40,77 +44,6 @@ header h1 {
   font-size: 1.75rem;
 }
 
-section {
-  margin-bottom: 28px;
-}
-
-section h2 {
-  margin: 0 0 12px;
-  font-size: 1.15rem;
-}
-
-#balances {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-#balances .card {
-  margin-bottom: 0;
-}
-
-.tag {
-  display: inline-block;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.875rem;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 999px;
-}
-
-button {
-  font: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  min-height: 40px;
-}
-
-button:hover {
-  background: #f0f4fa;
-}
-
-#parentModeBtn,
-[data-approve] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-#parentModeBtn:hover,
-[data-approve]:hover {
-  background: #1d4ed8;
-}
-
 .header-actions,
 .nav-actions,
 .actions {
@@ -118,6 +51,15 @@ button:hover {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+
+section {
+  margin-bottom: 28px;
+}
+
+section h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
 }
 
 .section-head {
@@ -191,6 +133,68 @@ button:hover {
   padding: 3px 6px;
   font-size: 0.78rem;
   margin-bottom: 4px;
+}
+
+#balances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+#balances .card {
+  margin-bottom: 0;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+button {
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  min-height: 40px;
+}
+
+button:hover {
+  background: #f0f4fa;
+}
+
+#parentModeBtn,
+[data-approve] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+#parentModeBtn:hover,
+[data-approve]:hover {
+  background: #1d4ed8;
 }
 
 .card.error {
