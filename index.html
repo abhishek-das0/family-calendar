@@ -50,6 +50,16 @@
       <div id="chores"></div>
     </section>
 
+    <section id="adjustSection" hidden>
+      <h2>Adjust Stars (Parent)</h2>
+      <form id="adjustForm" class="event-form">
+        <select id="adjustMember"></select>
+        <input id="adjustDelta" type="number" value="5" required />
+        <input id="adjustReason" type="text" placeholder="Reason (e.g., bonus or penalty)" />
+        <button type="submit">Apply Stars</button>
+      </form>
+    </section>
+
     <section id="approvalSection" hidden>
       <h2>Pending Approvals</h2>
       <div id="approvals"></div>
